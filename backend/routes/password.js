@@ -124,8 +124,16 @@ router.post('/forgot', forgotLimiter, async (req, res) => {
   }
 });
 
+const resetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { msg: 'Demasiados intentos, espera un rato.' }
+});
+
 /* ================== POST /api/password/reset ================== */
-router.post('/reset', async (req, res) => {
+router.post('/reset', resetLimiter, async (req, res) => {
   const { id, token, newPassword } = req.body;
   if (!id || !token || !newPassword) {
     return res.status(400).json({ msg: 'Faltan datos' });

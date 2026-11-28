@@ -8,6 +8,16 @@ require("../models/Admin");
 
 const router = express.Router();
 
+function isSafeHttpUrl(raw) {
+  if (!raw) return true;
+  try {
+    const parsed = new URL(String(raw).trim());
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * GET /api/chatbots
  * Lista chatbots con filtros opcionales:
@@ -149,6 +159,10 @@ router.post(
       if (nom.length > 120) return res.status(400).json({ msg: "El nombre es demasiado largo (máx. 120)" });
       if (cat.length > 120) return res.status(400).json({ msg: "La categoría es demasiado larga (máx. 120)" });
 
+      if (iframeUrl && !isSafeHttpUrl(iframeUrl)) {
+        return res.status(400).json({ msg: "La URL del iframe debe usar http:// o https://" });
+      }
+
       // Validar videos si se proporciona
       let videosValidados = [];
       if (videos) {
@@ -160,6 +174,9 @@ router.post(
             url: String(v.url).trim(),
           }))
           .filter(v => v.nombre && v.url);
+        if (videosValidados.some(v => !isSafeHttpUrl(v.url))) {
+          return res.status(400).json({ msg: "Todas las URLs de videos deben usar http:// o https://" });
+        }
       }
 
       const nuevo = await Chatbot.create({
@@ -210,8 +227,13 @@ router.patch(
         payload.categoria = req.body.categoria.trim();
       if (typeof req.body.descripcion === "string")
         payload.descripcion = req.body.descripcion.trim();
-      if (typeof req.body.iframeUrl === "string")
-        payload.iframeUrl = req.body.iframeUrl.trim();
+      if (typeof req.body.iframeUrl === "string") {
+        const cleanIframe = req.body.iframeUrl.trim();
+        if (cleanIframe && !isSafeHttpUrl(cleanIframe)) {
+          return res.status(400).json({ msg: "La URL del iframe debe usar http:// o https://" });
+        }
+        payload.iframeUrl = cleanIframe;
+      }
       if (typeof req.body.activo === "boolean")
         payload.activo = req.body.activo;
 
@@ -225,6 +247,9 @@ router.patch(
             url: String(v.url).trim(),
           }))
           .filter(v => v.nombre && v.url);
+        if (videosValidados.some(v => !isSafeHttpUrl(v.url))) {
+          return res.status(400).json({ msg: "Todas las URLs de videos deben usar http:// o https://" });
+        }
         payload.videos = videosValidados;
       }
 

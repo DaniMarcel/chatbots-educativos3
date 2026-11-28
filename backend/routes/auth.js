@@ -7,6 +7,7 @@ const Visita = require('../models/Visita'); // Importar el modelo Visita
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 
 // ⬇️ Usa los mismos middlewares que ocupas en otras rutas
 const { verificarToken, autorizarRoles } = require('../middlewares/auth');
@@ -33,11 +34,19 @@ function generarContrasenaAleatoria(longitud = 10) {
 const JORNADAS = ['Mañana', 'Tarde', 'Vespertino', 'Viernes', 'Sábados', 'Blearning', 'Online', 'Otras'];
 const TEL_RE = /^\+?\d{8,12}$/;
 
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { msg: 'Demasiados intentos de ingreso. Intenta nuevamente en unos minutos.' },
+});
+
 /* ===========================================================
    POST /api/login  (Alumno)
    - Permite login con RUT, Pasaporte, DNI u otro documento
 =========================================================== */
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   // Normalizar el documento ingresado (puede ser RUT, Pasaporte, DNI, etc.)
   const docIngresado = String(req.body.rut || '').replace(/\./g, '').replace(/\s+/g, '').toUpperCase();
   const contrasena = typeof req.body.contrasena === 'string' ? req.body.contrasena.trim() : '';

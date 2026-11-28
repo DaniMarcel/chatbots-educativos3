@@ -46,11 +46,20 @@ export const useUsuarios = () => {
         setSeleccion([]);
     }, [obtenerUsuarios]);
 
+    const escapeHtml = (str = '') =>
+        String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
     const eliminarUsuario = async (u) => {
         const tipo = tipoUsuario === 'alumnos' ? 'alumno' : 'profesor';
+        const nombreSeguro = escapeHtml(`${u.nombre || ''} ${u.apellido || u.apellidos || ''}`.trim());
         const { isConfirmed } = await Swal.fire({
             title: `Eliminar ${tipo}`,
-            html: `¿Seguro que quieres eliminar a <b>${u.nombre || ''} ${u.apellido || u.apellidos || ''}</b>?<br/>Esta acción no se puede deshacer.`,
+            html: `¿Seguro que quieres eliminar a <b>${nombreSeguro}</b>?<br/>Esta acción no se puede deshacer.`,
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Sí, eliminar',

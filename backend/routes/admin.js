@@ -1,11 +1,29 @@
 // routes/admin.js
 const express = require('express');
 const bcrypt  = require('bcryptjs');
+const crypto  = require('crypto');
 const jwt     = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 const Admin   = require('../models/Admin');
 const { verificarToken, autorizarRoles } = require('../middlewares/auth');
 
 const router = express.Router();
+
+const adminLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { msg: 'Demasiados intentos de inicio de sesión. Intenta nuevamente más tarde.' },
+});
+
+function generarContrasenaSegura(longitud = 12) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$';
+  const bytes = crypto.randomBytes(longitud);
+  let out = '';
+  for (let i = 0; i < longitud; i++) out += chars.charAt(bytes[i] % chars.length);
+  return out;
+}
 
 /* ===== Helpers ===== */
 function normRut(v = '') {
@@ -21,7 +39,7 @@ function normNumDoc(tipo = '', numero = '') {
 const TEL_RE = /^\+?\d{8,12}$/;
 
 /* ===== Login ===== */
-router.post('/login', async (req, res) => {
+router.post('/login', adminLoginLimiter, async (req, res) => {
   const { rut = '', contrasena = '' } = req.body;
   const key = rut.trim();
   if (!key || !contrasena) {
@@ -72,7 +90,7 @@ router.post('/registro', verificarToken, autorizarRoles('superadmin'), async (re
       if (existsRut) return res.status(400).json({ msg: 'Ese RUT ya está registrado' });
     }
 
-    if (!contrasena) contrasena = Math.random().toString(36).slice(-10);
+    if (!contrasena) contrasena = generarContrasenaSegura(12);
     const hash = await bcrypt.hash(contrasena, 10);
 
     const nuevo = await Admin.create({

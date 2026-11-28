@@ -4,10 +4,25 @@ const router = express.Router();
 const Visita = require('../models/Visita');
 const Alumno = require('../models/Alumno');
 const { verificarToken, autorizarRoles } = require('../middlewares/auth');
+const rateLimit = require('express-rate-limit');
 const ExcelJS = require('exceljs');
 
+const visitaLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { msg: 'Demasiadas solicitudes. Intenta nuevamente más tarde.' },
+});
+
+function safeExcelCell(v) {
+  if (v === null || v === undefined) return '';
+  const s = String(v);
+  return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+}
+
 /* ========= Registrar visita (Público) ========= */
-router.post('/registro', async (req, res) => {
+router.post('/registro', visitaLimiter, async (req, res) => {
   const { nombre, correo, whatsapp } = req.body || {};
 
   if (!nombre || !correo || !whatsapp) {
@@ -98,9 +113,9 @@ router.get('/exportar', verificarToken, autorizarRoles('superadmin'), async (req
 
     visitas.forEach((v) => {
       ws.addRow({
-        nombre: v.nombre || '',
-        correo: v.correo || '',
-        whatsapp: v.whatsapp || '',
+        nombre: safeExcelCell(v.nombre),
+        correo: safeExcelCell(v.correo),
+        whatsapp: safeExcelCell(v.whatsapp),
         visitas: v.visitas || 0,
         ultimaVisita: v.ultimaVisita ? new Date(v.ultimaVisita) : '',
       });

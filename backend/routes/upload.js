@@ -2,7 +2,8 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const XLSX = require('xlsx');
+const ExcelJS = require('exceljs');
+const crypto = require('crypto');
 const Alumno = require('../models/Alumno');
 const bcrypt = require('bcryptjs');
 const fs = require('fs');
@@ -115,13 +116,52 @@ const parseFechaDMY = (v) => {
   return isNaN(d) ? undefined : d;
 };
 
-// Pass temporal sencillo
+// Pass temporal seguro
 const generarContrasenaAleatoria = (longitud = 10) => {
   const caracteres = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$';
+  const bytes = crypto.randomBytes(longitud);
   let clave = '';
-  for (let i = 0; i < longitud; i++) clave += caracteres.charAt(Math.floor(Math.random() * caracteres.length));
+  for (let i = 0; i < longitud; i++) clave += caracteres.charAt(bytes[i] % caracteres.length);
   return clave;
 };
+
+async function readXlsxRows(filePath) {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(filePath);
+  const ws = wb.worksheets[0];
+  if (!ws) return [];
+
+  const headerRow = ws.getRow(1);
+  const headers = [];
+  headerRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+    const val = cell.value && typeof cell.value === 'object' && 'text' in cell.value
+      ? cell.value.text
+      : cell.value;
+    headers[colNumber] = String(val ?? '').trim();
+  });
+
+  const rows = [];
+  ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+    if (rowNumber === 1) return;
+    const obj = {};
+    let hasValue = false;
+    for (let col = 1; col < headers.length; col++) {
+      const key = headers[col];
+      if (!key) continue;
+      let val = row.getCell(col).value;
+      if (val && typeof val === 'object') {
+        if ('text' in val) val = val.text;
+        else if ('result' in val) val = val.result;
+        else if (val instanceof Date) val = val.toISOString().slice(0, 10);
+      }
+      const finalVal = val ?? '';
+      if (finalVal !== '') hasValue = true;
+      obj[key] = finalVal;
+    }
+    if (hasValue) rows.push(obj);
+  });
+  return rows;
+}
 
 // =============================================
 // POST /upload/masivo — carga masiva desde XLSX
@@ -138,9 +178,7 @@ router.post('/masivo', upload.single('archivo'), async (req, res) => {
     if (!req.file) return res.status(400).json({ msg: 'No se subió ningún archivo' });
     tmpPath = req.file.path;
 
-    const wb = XLSX.readFile(tmpPath);
-    const sheetName = wb.SheetNames[0];
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+    const rows = await readXlsxRows(tmpPath);
 
     const isDryRun = ['1','true','yes'].includes(String(req.query.dryRun).toLowerCase());
     const resultados = { exitosos: 0, fallidos: 0, errores: [] };

@@ -208,23 +208,29 @@ router.get(
       };
       ws.getRow(1).alignment = { horizontal: 'center' };
 
+function safeExcelCell(v) {
+  if (v === null || v === undefined) return '';
+  const s = String(v);
+  return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+}
+
       // Agregar filas
       for (const a of historial.alumnos) {
         ws.addRow({
-          correo: a.correo || '',
-          nombre: a.nombre || '',
-          apellido: a.apellido || '',
-          tipo_documento: a.tipo_documento || '',
-          numero_documento: a.numero_documento || '',
-          telefono: a.telefono || '',
+          correo: safeExcelCell(a.correo),
+          nombre: safeExcelCell(a.nombre),
+          apellido: safeExcelCell(a.apellido),
+          tipo_documento: safeExcelCell(a.tipo_documento),
+          numero_documento: safeExcelCell(a.numero_documento),
+          telefono: safeExcelCell(a.telefono),
           semestre: a.semestre ?? '',
-          jornada: a.jornada || '',
+          jornada: safeExcelCell(a.jornada),
           anio: a.anio ?? '',
           fechaIngreso: a.fechaIngreso
             ? new Date(a.fechaIngreso).toISOString().slice(0, 10)
             : '',
           habilitado: a.habilitado ? 'Sí' : 'No',
-          color_riesgo: a.color_riesgo || '',
+          color_riesgo: safeExcelCell(a.color_riesgo),
           conteo_ingresos: a.conteo_ingresos ?? 0,
           createdAt: a.createdAt
             ? new Date(a.createdAt).toISOString().slice(0, 10)
