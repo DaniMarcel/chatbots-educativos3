@@ -71,28 +71,29 @@ async function verificarToken(req, res, next) {
 }
 
 // === Autoriza por roles ===
-// Nota: si una ruta pide admin/superadmin, dejamos pasar también a 'profesor'.
 function autorizarRoles(...rolesPermitidos) {
   const allow = new Set(rolesPermitidos.map((r) => String(r).toLowerCase()));
   return (req, res, next) => {
     const rol = String(req.usuario?.rol || "").toLowerCase();
-    if (!rol) return res.status(403).json({ msg: "No autorizado" });
-
-    if (allow.has(rol)) return next();
-
-    // Upgrade: profesor actúa como admin para rutas que pidan admin/superadmin
-    if ((allow.has("admin") || allow.has("superadmin")) && rol === "profesor") {
-      return next();
+    if (!rol || !allow.has(rol)) {
+      return res.status(403).json({ msg: "No autorizado" });
     }
-    return res.status(403).json({ msg: "No autorizado" });
+    return next();
   };
 }
 
 // === Autoriza por permisos ===
-function puede(..._permisosNecesarios) {
-  return (_req, res, next) => {
-    const rol = String(_req.usuario?.rol || "").toLowerCase();
-    if (rol === "superadmin" || rol === "admin" || rol === "profesor") return next();
+function puede(...permisosNecesarios) {
+  return (req, res, next) => {
+    const rol = String(req.usuario?.rol || "").toLowerCase();
+    if (rol === "superadmin" || rol === "admin") return next();
+
+    const userPermisos = Array.isArray(req.usuario?.permisos) ? req.usuario.permisos : [];
+    const tieneTodos =
+      permisosNecesarios.length > 0 &&
+      permisosNecesarios.every((p) => userPermisos.includes(p));
+
+    if (tieneTodos) return next();
     return res.status(403).json({ msg: "No autorizado" });
   };
 }

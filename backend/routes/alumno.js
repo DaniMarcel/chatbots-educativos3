@@ -43,7 +43,7 @@ router.get(
         ? { ...base, createdBy: me }
         : base;
 
-      const alumnos = await Alumno.find(filter).sort({ createdAt: -1 }).lean();
+      const alumnos = await Alumno.find(filter).select('-contrasena').sort({ createdAt: -1 }).lean();
       res.json(alumnos);
     } catch (err) {
       console.error('listar alumnos error:', err);
@@ -65,7 +65,7 @@ router.get(
       if (!mongoose.isValidObjectId(id)) {
         return res.status(404).json({ msg: 'Alumno no encontrado' });
       }
-      const alumno = await Alumno.findById(id).lean();
+      const alumno = await Alumno.findById(id).select('-contrasena').lean();
       if (!alumno) return res.status(404).json({ msg: 'Alumno no encontrado' });
       res.json(alumno);
     } catch (err) {
@@ -91,7 +91,7 @@ router.get(
         return res.status(400).json({ msg: 'ID inválido' });
       }
 
-      const alumno = await Alumno.findById(id).lean();
+      const alumno = await Alumno.findById(id).select('-contrasena').lean();
       if (!alumno) return res.status(404).json({ msg: 'Alumno no encontrado' });
 
       const rol = String(req.usuario?.rol || '').toLowerCase();

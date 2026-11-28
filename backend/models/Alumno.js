@@ -27,7 +27,7 @@ const AlumnoSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
-    contrasena: { type: String },
+    contrasena: { type: String, select: false },
 
     tipo_documento: { type: String, required: true, trim: true },
     numero_documento: { type: String, required: true, trim: true },

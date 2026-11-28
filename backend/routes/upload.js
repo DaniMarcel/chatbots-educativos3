@@ -1,10 +1,12 @@
 // routes/upload.js
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const multer = require('multer');
 const ExcelJS = require('exceljs');
 const crypto = require('crypto');
 const Alumno = require('../models/Alumno');
+const { verificarToken, autorizarRoles } = require('../middlewares/auth');
 const bcrypt = require('bcryptjs');
 const fs = require('fs');
 
@@ -169,10 +171,17 @@ async function readXlsxRows(filePath) {
 // ?debug=1   -> logs y conteos
 // ?returnDocs=1 -> devuelve _id insertados
 // =============================================
-router.post('/masivo', upload.single('archivo'), async (req, res) => {
+router.post(
+  '/masivo',
+  verificarToken,
+  autorizarRoles('profesor', 'admin', 'superadmin'),
+  upload.single('archivo'),
+  async (req, res) => {
   let tmpPath = null;
   const debug = ['1','true','yes'].includes(String(req.query.debug).toLowerCase());
   const returnDocs = ['1','true','yes'].includes(String(req.query.returnDocs).toLowerCase());
+  const meId = String(req.usuario?.id || '');
+  const meObjectId = mongoose.isValidObjectId(meId) ? new mongoose.Types.ObjectId(meId) : null;
 
   try {
     if (!req.file) return res.status(400).json({ msg: 'No se subió ningún archivo' });
@@ -270,6 +279,7 @@ router.post('/masivo', upload.single('archivo'), async (req, res) => {
           rehabilitar_acceso: false,
           conteo_ingresos: 0,
           color_riesgo: 'verde',
+          ...(meObjectId ? { createdBy: [meObjectId] } : {}),
           ...(fechaIngreso ? { fechaIngreso } : {}),
         });
 
@@ -309,7 +319,7 @@ router.post('/masivo', upload.single('archivo'), async (req, res) => {
 // ==========================================
 // GET /upload/alumnos — listar sin password
 // ==========================================
-router.get('/alumnos', async (_req, res) => {
+router.get('/alumnos', verificarToken, autorizarRoles('admin', 'superadmin'), async (_req, res) => {
   try {
     const alumnos = await Alumno.find({}, '-contrasena -__v').lean();
     res.json(alumnos);
@@ -322,11 +332,10 @@ router.get('/alumnos', async (_req, res) => {
 // ==========================================
 // GET /upload/health — sanity check
 // ==========================================
-router.get('/health', async (_req, res) => {
+router.get('/health', verificarToken, autorizarRoles('admin', 'superadmin'), async (_req, res) => {
   try {
     const count = await Alumno.countDocuments();
-    const last = await Alumno.findOne({}, '-contrasena -__v').sort({ _id: -1 }).lean();
-    res.json({ ok: true, count, lastSample: last || null, dbUri: process.env.MONGODB_URI ? 'set' : 'unset' });
+    res.json({ ok: true, count });
   } catch (err) {
     console.error('health error:', err);
     res.status(500).json({ ok: false, error: 'No se pudo leer la colección de alumnos' });

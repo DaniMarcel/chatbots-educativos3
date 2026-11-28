@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { decryptLocalPassword } from "../utils/localVault";
 import "../styles/PanelProfesor.css";
 
 import RegistroAlumno from "./RegistroAlumno";
@@ -55,8 +54,6 @@ const VIEW_META = {
 export default function PanelProfesor() {
   const [vistaActiva, setVistaActiva] = useState("cursos");
   const [isSidebarVisible, setSidebarVisible] = useState(false);
-  const [pwdVisible, setPwdVisible] = useState(false);
-  const [storedPwd, setStoredPwd] = useState("");
 
   const me = JSON.parse(localStorage.getItem("usuario") || "{}");
   const role = String(me?.rol || "").toLowerCase();
@@ -108,26 +105,11 @@ export default function PanelProfesor() {
   const activeMeta = VIEW_META[vistaActiva] || VIEW_META.cursos;
 
   useEffect(() => {
-    (async () => {
-      const enc = localStorage.getItem("password_enc");
-      const salt = me?._id || me?.correo || me?.id || "anon";
-      if (enc && decryptLocalPassword) {
-        try {
-          const dec = await decryptLocalPassword(enc, salt);
-          setStoredPwd(dec || "");
-        } catch {
-          setStoredPwd("");
-        }
-      } else {
-        setStoredPwd(
-          localStorage.getItem("password") ||
-          localStorage.getItem("pwd") ||
-          localStorage.getItem("pass") ||
-          ""
-        );
-      }
-    })();
-  }, [me?._id, me?.correo, me?.id]);
+    localStorage.removeItem("password_enc");
+    localStorage.removeItem("password");
+    localStorage.removeItem("pwd");
+    localStorage.removeItem("pass");
+  }, []);
 
   const handleLogout = () => {
     localStorage.clear();
@@ -327,28 +309,11 @@ export default function PanelProfesor() {
               <div className="prof-account-access">
                 <div>
                   <h3>Acceso</h3>
-                  <p>Credencial almacenada localmente en este dispositivo.</p>
+                  <p>
+                    Por seguridad, tu contraseña no se almacena en el navegador. Si necesitas cambiarla,
+                    utiliza la opción de recuperación en la pantalla de inicio de sesión.
+                  </p>
                 </div>
-                <label className="prof-field prof-password-field">
-                  <span>Contraseña</span>
-                  <div className="prof-password-row">
-                    <input
-                      type={pwdVisible ? "text" : "password"}
-                      value={storedPwd}
-                      readOnly
-                      placeholder="No disponible"
-                    />
-                    <button
-                      type="button"
-                      className="prof-icon-button"
-                      onClick={() => setPwdVisible((value) => !value)}
-                      title={pwdVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
-                      aria-label={pwdVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
-                    >
-                      {pwdVisible ? <Icons.eyeOff /> : <Icons.eye />}
-                    </button>
-                  </div>
-                </label>
               </div>
             </section>
           )}

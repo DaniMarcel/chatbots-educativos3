@@ -42,7 +42,7 @@ const AdminSchema = new mongoose.Schema(
 
     cargo: { type: String, default: '', trim: true },
 
-    contrasena: { type: String, required: true },
+    contrasena: { type: String, required: true, select: false },
 
     rol: {
       type: String,

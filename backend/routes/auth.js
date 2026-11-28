@@ -60,7 +60,7 @@ router.post('/login', loginLimiter, async (req, res) => {
         { rut: docIngresado },
         { numero_documento: docIngresado }
       ]
-    });
+    }).select('+contrasena');
 
     if (!alumno) return res.status(400).json({ msg: 'Documento no encontrado' });
 

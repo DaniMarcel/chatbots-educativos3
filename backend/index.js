@@ -29,7 +29,7 @@ app.use((req, res, next) => {
 /* ====== CORS ====== */
 const ALLOWED_STATIC = new Set([
   "capacitor://localhost", // Origen para Capacitor en Android/iOS
-  "https://localhost", // Para apps nativas con Capacitor
+  "https://localhost",     // Para apps nativas con Capacitor
   "http://localhost",
   "http://localhost:3000",
   "http://localhost:3001",
@@ -37,8 +37,6 @@ const ALLOWED_STATIC = new Set([
   "https://chatbots-educativos3.vercel.app",
   "https://www.masoterapiachile-ia.cl",
   "https://masoterapiachile-ia.cl",
-  "null", // Origen vacío común en WebViews móviles
-  "file://", // Para archivos locales en apps
 ]);
 
 if (process.env.FRONT_URL) {
@@ -48,8 +46,17 @@ if (process.env.FRONT_URL) {
   } catch {}
 }
 
+if (process.env.CORS_ORIGINS) {
+  for (const raw of process.env.CORS_ORIGINS.split(",")) {
+    try {
+      const u = new URL(raw.trim());
+      ALLOWED_STATIC.add(`${u.protocol}//${u.host}`);
+    } catch {}
+  }
+}
+
 function isAllowedOrigin(origin) {
-  if (!origin) return true; // Permitir orígenes vacíos
+  if (!origin) return true; // Peticiones nativas / sin header Origin
   if (ALLOWED_STATIC.has(origin)) return true;
   try {
     const url = new URL(origin);
@@ -60,9 +67,6 @@ function isAllowedOrigin(origin) {
       || /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host);
     if (url.protocol === "http:" && (isLocalhost || isPrivateLan)) return true;
   } catch {}
-  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return true;
-  if (/^https:\/\/[a-z0-9-]+\.onrender\.com$/i.test(origin)) return true;
-  if (/^https:\/\/[a-z0-9-]+\.up\.railway\.app$/i.test(origin)) return true;
   return false;
 }
 

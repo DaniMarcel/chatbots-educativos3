@@ -1,7 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import authService from '../services/authService';
-import { encryptLocalPassword } from '../utils/localVault';
 
 const SESSION_MS = 30 * 60 * 1000; // 30 min
 
@@ -29,19 +28,11 @@ export default function useAuth() {
             localStorage.setItem('usuario', JSON.stringify(usuario));
             localStorage.setItem('sessionExpiresAt', String(Date.now() + SESSION_MS));
 
-            // Guardar contraseña cifrada (solo profesor/admin)
-            if (rol !== 'alumno') {
-                try {
-                    const salt = usuario?._id || usuario?.correo || usuario?.rut || rut || 'anon';
-                    const enc = await encryptLocalPassword(contrasena, salt);
-                    if (enc) localStorage.setItem('password_enc', enc);
-                } catch { }
-                localStorage.removeItem('password');
-                localStorage.removeItem('pwd');
-                localStorage.removeItem('pass');
-            } else {
-                localStorage.removeItem('password_enc');
-            }
+            // Limpiar cualquier credencial legacy del navegador
+            localStorage.removeItem('password_enc');
+            localStorage.removeItem('password');
+            localStorage.removeItem('pwd');
+            localStorage.removeItem('pass');
 
             // Redirección
             if (rol === 'alumno') {

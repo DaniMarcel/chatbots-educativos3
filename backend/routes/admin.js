@@ -1,5 +1,6 @@
 // routes/admin.js
 const express = require('express');
+const mongoose = require('mongoose');
 const bcrypt  = require('bcryptjs');
 const crypto  = require('crypto');
 const jwt     = require('jsonwebtoken');
@@ -49,7 +50,7 @@ router.post('/login', adminLoginLimiter, async (req, res) => {
   try {
     const admin = await Admin.findOne({
       $or: [{ rut: normRut(key) }, { correo: normEmail(key) }]
-    });
+    }).select('+contrasena');
 
     if (!admin) return res.status(400).json({ msg: 'Usuario no encontrado' });
     if (!admin.habilitado) return res.status(403).json({ msg: 'Usuario deshabilitado' });
@@ -231,10 +232,39 @@ router.get('/', verificarToken, autorizarRoles('admin', 'superadmin'), async (_r
 router.put('/profesores/:id', verificarToken, autorizarRoles('admin', 'superadmin'), async (req, res) => {
   try {
     const { id } = req.params;
-    const body = { ...req.body };
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ msg: 'ID inválido' });
+    }
 
-    delete body.contrasena;
-    delete body.anio;
+    const meRol = String(req.usuario?.rol || '').toLowerCase();
+    const allowedFields = [
+      'nombre',
+      'apellido',
+      'apellidos',
+      'correo',
+      'cargo',
+      'tipo_documento',
+      'numero_documento',
+      'rut',
+      'telefono',
+      'fechaCreacion',
+      'habilitado',
+      'permisos',
+    ];
+
+    const body = {};
+    for (const field of allowedFields) {
+      if (field in (req.body || {})) {
+        body[field] = req.body[field];
+      }
+    }
+
+    if (body.permisos !== undefined && !Array.isArray(body.permisos)) {
+      return res.status(400).json({ msg: 'Permisos debe ser un arreglo' });
+    }
+    if (body.habilitado !== undefined) {
+      body.habilitado = Boolean(body.habilitado);
+    }
 
     if (body.correo) body.correo = normEmail(body.correo);
 
@@ -266,9 +296,12 @@ router.put('/profesores/:id', verificarToken, autorizarRoles('admin', 'superadmi
       body.apellido  = body.apellidos;
     }
 
+    // Solo superadmin puede editar cuentas con rol 'admin'; admin solo edita profesores
+    const rolFiltro = meRol === 'superadmin' ? { $in: ['profesor', 'admin'] } : 'profesor';
+
     const prof = await Admin.findOneAndUpdate(
-      { _id: id, rol: { $in: ['profesor', 'admin'] } },
-      body,
+      { _id: id, rol: rolFiltro },
+      { $set: body },
       { new: true, runValidators: true }
     ).select('-contrasena');
 
@@ -298,6 +331,9 @@ router.put('/:id', verificarToken, autorizarRoles('admin', 'superadmin'), (req, 
 async function deleteAdminOrProfesor(req, res) {
   try {
     const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ msg: 'ID inválido' });
+    }
 
     const target = await Admin.findById(id).select('_id rol');
     if (!target) return res.status(404).json({ msg: 'Usuario no encontrado (id inválido)' });
