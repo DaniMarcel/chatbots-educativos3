@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const Alumno = require('../models/Alumno');
 const Visita = require('../models/Visita'); // Importar el modelo Visita
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 
 // ⬇️ Usa los mismos middlewares que ocupas en otras rutas
@@ -23,8 +24,9 @@ function normalizarNumeroDoc(tipo = '', numero = '') {
 }
 function generarContrasenaAleatoria(longitud = 10) {
   const caracteres = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$';
+  const bytes = crypto.randomBytes(longitud);
   let clave = '';
-  for (let i = 0; i < longitud; i++) clave += caracteres.charAt(Math.floor(Math.random() * caracteres.length));
+  for (let i = 0; i < longitud; i++) clave += caracteres.charAt(bytes[i] % caracteres.length);
   return clave;
 }
 
@@ -194,6 +196,127 @@ router.post(
       console.error('❌ Error al registrar alumno:', err);
       return res.status(500).json({ msg: 'Error al registrar alumno' });
     }
+  }
+);
+
+/* ===========================================================
+   POST /api/registro/masivo  (Batch de alumnos)
+   - 🔐 Requiere token y rol: profesor | admin | superadmin
+   - Procesa múltiples filas en una sola petición HTTP
+=========================================================== */
+router.post(
+  '/registro/masivo',
+  verificarToken,
+  autorizarRoles('profesor', 'admin', 'superadmin'),
+  async (req, res) => {
+    const alumnos = Array.isArray(req.body?.alumnos) ? req.body.alumnos : null;
+    if (!alumnos || alumnos.length === 0) {
+      return res.status(400).json({ msg: 'Debes enviar un arreglo de alumnos' });
+    }
+    if (alumnos.length > 500) {
+      return res.status(400).json({ msg: 'Máximo 500 alumnos por lote' });
+    }
+
+    const meId = String(req.usuario?.id || req.user?.id || '');
+    if (!meId || !mongoose.isValidObjectId(meId)) {
+      return res.status(401).json({ msg: 'No autorizado' });
+    }
+    const meObjectId = new mongoose.Types.ObjectId(meId);
+
+    let exitosos = 0;
+    let fallidos = 0;
+    const errores = [];
+
+    for (let i = 0; i < alumnos.length; i++) {
+      const item = alumnos[i] || {};
+      const fila = Number.isInteger(item.fila) ? item.fila : i + 2;
+
+      try {
+        const {
+          correo,
+          tipo_documento,
+          numero_documento,
+          nombre,
+          apellido,
+          semestre,
+          jornada,
+          fechaIngreso,
+          telefono,
+          contrasena,
+        } = item;
+
+        if (!correo) throw new Error('El campo correo es obligatorio');
+        if (!tipo_documento || !numero_documento) throw new Error('Tipo y número de documento son obligatorios');
+        if (!nombre || !apellido) throw new Error('Nombre y apellido son obligatorios');
+
+        const semNum = Number(semestre);
+        if (![1, 2].includes(semNum)) throw new Error('Semestre inválido (debe ser 1 o 2)');
+
+        const jornadaStr = String(jornada || '').trim();
+        if (!JORNADAS.includes(jornadaStr)) throw new Error('Jornada no válida');
+
+        const telStr = String(telefono || '').trim();
+        if (!TEL_RE.test(telStr)) throw new Error('Teléfono no válido (8–12 dígitos, opcional +)');
+
+        const fecha = fechaIngreso ? new Date(fechaIngreso) : new Date();
+        if (Number.isNaN(fecha.getTime())) throw new Error('Fecha de ingreso inválida');
+
+        const correoN = normalizarCorreo(correo);
+        const tipoN = String(tipo_documento).toUpperCase().trim();
+        const numeroDocN = normalizarNumeroDoc(tipoN, numero_documento);
+        const rut = tipoN === 'RUT' ? numeroDocN : null;
+
+        const searchConditions = [{ correo: correoN }];
+        if (rut) searchConditions.push({ rut });
+        if (tipoN !== 'RUT' || !rut) {
+          searchConditions.push({ tipo_documento: tipoN, numero_documento: numeroDocN });
+        }
+
+        const existingStudent = await Alumno.findOne({ $or: searchConditions }).select('_id').lean();
+        if (existingStudent) {
+          await Alumno.updateOne(
+            { _id: existingStudent._id },
+            { $addToSet: { createdBy: meObjectId } }
+          );
+          exitosos++;
+          continue;
+        }
+
+        const contrasenaFinal = contrasena || generarContrasenaAleatoria();
+        const hash = await bcrypt.hash(contrasenaFinal, 10);
+
+        await Alumno.create({
+          rut,
+          correo: correoN,
+          contrasena: hash,
+          tipo_documento: tipoN,
+          numero_documento: numeroDocN,
+          nombre: String(nombre).trim(),
+          apellido: String(apellido).trim(),
+          telefono: telStr,
+          semestre: semNum,
+          jornada: jornadaStr,
+          fechaIngreso: fecha,
+          rol: 'alumno',
+          habilitado: true,
+          createdBy: [meObjectId],
+        });
+
+        exitosos++;
+      } catch (err) {
+        fallidos++;
+        let msg = err?.message || 'Error al registrar alumno';
+        if (err?.code === 11000) {
+          const key = Object.keys(err.keyPattern || {})[0] || '';
+          if (key === 'correo') msg = 'El correo ya está registrado';
+          else if (key === 'rut') msg = 'El RUT ya está registrado';
+          else msg = 'Registro duplicado';
+        }
+        errores.push({ fila, error: msg });
+      }
+    }
+
+    return res.json({ exitosos, fallidos, errores });
   }
 );
 

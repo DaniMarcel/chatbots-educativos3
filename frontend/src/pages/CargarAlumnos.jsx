@@ -1,9 +1,9 @@
 // src/components/CargarAlumno.jsx
 import { useEffect, useMemo, useState } from "react";
-import axios from "axios";
 import * as XLSX from "xlsx";
 import "../styles/CargarAlumnos.css";
-import API_BASE from "../services/apiConfig";
+import apiClient from "../services/apiClient";
+import authService from "../services/authService";
 import HistorialSemestres from "./HistorialSemestres";
 
 // Columnas requeridas
@@ -135,8 +135,6 @@ function CargarAlumno() {
   const [alumnos, setAlumnos] = useState([]);
   const [error, setError] = useState("");
 
-  const token = localStorage.getItem("token") || "";
-
   useEffect(() => {
     cargarAlumnos();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -145,9 +143,7 @@ function CargarAlumno() {
   async function cargarAlumnos() {
     try {
       setError("");
-      const { data } = await axios.get(`${API_BASE}/alumnos`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const { data } = await apiClient.get("/alumnos");
       setAlumnos(Array.isArray(data) ? data : []);
     } catch (e) {
       setError(e?.response?.data?.msg || "No se pudo cargar la lista de alumnos.");
@@ -261,23 +257,23 @@ function CargarAlumno() {
     return errs;
   }
 
-  async function enviarFila(r) {
-    const payload = {
-      correo: String(r.correo).trim().toLowerCase(),
-      nombre: String(r.nombre).trim(),
-      apellido: String(r.apellido).trim(),
-      tipo_documento: String(r.tipo_documento).trim(),
-      numero_documento: String(r.numero_documento).trim(),
+  function buildPayload(r, fila) {
+    return {
+      fila,
+      correo: String(r.correo ?? "").trim().toLowerCase(),
+      nombre: String(r.nombre ?? "").trim(),
+      apellido: String(r.apellido ?? "").trim(),
+      tipo_documento: String(r.tipo_documento ?? "").trim(),
+      numero_documento: String(r.numero_documento ?? "").trim(),
       fechaIngreso: normalizeFechaIngreso(r.fechaIngreso),
-      telefono: String(r.telefono).trim(),
+      telefono: String(r.telefono ?? "").trim(),
       semestre: Number(r.semestre),
-      jornada: String(r.jornada).trim(),
+      jornada: String(r.jornada ?? "").trim(),
     };
+  }
 
-    const token = localStorage.getItem("token") || "";
-    const { data } = await axios.post(`${API_BASE}/registro`, payload, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  async function enviarFilaLegacy(payload) {
+    const { data } = await apiClient.post("/registro", payload);
     return data;
   }
 
@@ -304,49 +300,80 @@ function CargarAlumno() {
     setResultado(null);
     setError("");
 
-    const maxConcurrency = 4;
-    let inFlight = 0,
-      i = 0,
-      done = 0;
-    const oks = [],
-      fails = [];
+    const payloads = rows.map((r, i) => buildPayload(r, i + 2));
+    const BATCH_SIZE = 50;
+    let totalExitosos = 0;
+    let totalFallidos = 0;
+    const todosErrores = [];
+    let processed = 0;
+    let usarFallbackLegacy = false;
 
-    await new Promise((resolve) => {
-      const pump = () => {
-        while (inFlight < maxConcurrency && i < rows.length) {
-          const idx = i++;
-          const row = rows[idx];
-          inFlight++;
-          // eslint-disable-next-line no-loop-func
-          (async () => {
-            try {
-              await enviarFila(row);
-              oks.push(idx);
-            } catch (err) {
-              const msg =
-                err?.response?.data?.msg ||
-                err?.message ||
-                "Error desconocido";
-              fails.push({ index: idx, msg });
-            } finally {
-              done++;
-              inFlight--;
-              setProgreso(Math.round((done / rows.length) * 100));
-              if (done === rows.length) resolve();
-              else pump();
-            }
-          })();
+    for (let start = 0; start < payloads.length; start += BATCH_SIZE) {
+      const chunk = payloads.slice(start, start + BATCH_SIZE);
+      try {
+        const res = await authService.registroMasivoAlumnos(chunk);
+        totalExitosos += Number(res?.exitosos || 0);
+        totalFallidos += Number(res?.fallidos || 0);
+        if (Array.isArray(res?.errores)) {
+          todosErrores.push(...res.errores);
         }
-      };
-      pump();
-    });
+        processed += chunk.length;
+        setProgreso(Math.round((processed / payloads.length) * 100));
+      } catch (err) {
+        if (err?.response?.status === 404 && start === 0) {
+          usarFallbackLegacy = true;
+          break;
+        }
+        const msg = err?.response?.data?.msg || err?.message || "Error al procesar lote";
+        totalFallidos += chunk.length;
+        chunk.forEach((item) => todosErrores.push({ fila: item.fila, error: msg }));
+        processed += chunk.length;
+        setProgreso(Math.round((processed / payloads.length) * 100));
+      }
+    }
+
+    // Fallback automático si el backend aún no tiene /api/registro/masivo desplegado
+    if (usarFallbackLegacy) {
+      const maxConcurrency = 4;
+      let inFlight = 0,
+        i = 0,
+        done = 0;
+
+      await new Promise((resolve) => {
+        const pump = () => {
+          while (inFlight < maxConcurrency && i < payloads.length) {
+            const item = payloads[i++];
+            inFlight++;
+            // eslint-disable-next-line no-loop-func
+            (async () => {
+              try {
+                await enviarFilaLegacy(item);
+                totalExitosos++;
+              } catch (err) {
+                const msg =
+                  err?.response?.data?.msg ||
+                  err?.message ||
+                  "Error desconocido";
+                totalFallidos++;
+                todosErrores.push({ fila: item.fila, error: msg });
+              } finally {
+                done++;
+                inFlight--;
+                setProgreso(Math.round((done / payloads.length) * 100));
+                if (done === payloads.length) resolve();
+                else pump();
+              }
+            })();
+          }
+        };
+        pump();
+      });
+    }
 
     setResultado({
-      exitosos: oks.length,
-      fallidos: fails.length,
-      errores: fails
-        .sort((a, b) => a.index - b.index)
-        .map((e) => ({ fila: e.index + 2, error: e.msg })),
+      exitosos: totalExitosos,
+      fallidos: totalFallidos,
+      errores: todosErrores.sort((a, b) => a.fila - b.fila),
     });
 
     setSubiendo(false);

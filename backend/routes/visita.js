@@ -4,7 +4,6 @@ const router = express.Router();
 const Visita = require('../models/Visita');
 const Alumno = require('../models/Alumno');
 const { verificarToken, autorizarRoles } = require('../middlewares/auth');
-const { Parser } = require('json2csv');
 const ExcelJS = require('exceljs');
 
 /* ========= Registrar visita (Público) ========= */

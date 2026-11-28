@@ -119,7 +119,7 @@ app.get("/health", async (_req, res) => {
 function iniciarKeepAlive(port) {
   // Railway: spinea tras ~15 min de inactividad (plan trial/credits) → ping cada 5 min
   // Si usas plan serverless, spinea tras ~5 min → en ese caso baja a 3 min.
-  const KEEPALIVE_INTERVAL = 5 * 60 * 1000;
+  const KEEPALIVE_INTERVAL = Number(process.env.KEEPALIVE_INTERVAL_MS || 5 * 60 * 1000);
 
   // URL pública del backend (Railway asigna una URL .up.railway.app)
   const RAILWAY_URL = process.env.RAILWAY_PUBLIC_URL
@@ -201,7 +201,11 @@ function iniciarKeepAlive(port) {
     const PORT = process.env.PORT || 5000;
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`🚀 Backend corriendo en puerto ${PORT}`);
-      iniciarKeepAlive(PORT); // <--- Llamada a nuestra función mantenedora
+      if (process.env.ENABLE_KEEPALIVE !== "0") {
+        iniciarKeepAlive(PORT);
+      } else {
+        console.log("[Keep-Alive] Desactivado por ENABLE_KEEPALIVE=0");
+      }
     });
   } catch (err) {
     console.error("No se pudo iniciar el servidor:", err);

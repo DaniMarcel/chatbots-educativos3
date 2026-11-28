@@ -1,12 +1,11 @@
-import axios from 'axios';
-import API_BASE from './apiConfig';
+import apiClient from './apiClient';
 
 const visitaService = {
-    // Obtener configuración del panel de visita
-    getConfig: async () => {
-        const response = await axios.get(`${API_BASE}/guest-panel`);
-        return response.data;
-    }
+  // Obtener configuración del panel de visita
+  getConfig: async () => {
+    const response = await apiClient.get('/guest-panel', { skipAuth: true });
+    return response.data;
+  },
 };
 
 export default visitaService;

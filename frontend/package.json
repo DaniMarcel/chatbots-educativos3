@@ -8,8 +8,7 @@
     "start": "npx --yes serve -s build -l tcp://0.0.0.0:$PORT",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "test": "node --test src/utils/*.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.4",
@@ -34,12 +33,6 @@
     "@vitejs/plugin-react": "^5.1.1",
     "baseline-browser-mapping": "^2.9.0",
     "vite": "^5.4.21"
-  },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
   },
   "browserslist": {
     "production": [
