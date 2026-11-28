@@ -9,7 +9,7 @@ const router = express.Router();
 /* ==== Helper búsqueda ==== */
 function buildSearchFilter(q) {
   if (!q) return {};
-  const safe = q.replace(/[.*+?^${}()|[\\]/g, '\\$&');
+  const safe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const like = new RegExp(safe, 'i');
   return {
     $or: [
@@ -154,6 +154,10 @@ router.put(
 
       if ('habilitado' in body) body.habilitado = !!body.habilitado;
 
+      if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(400).json({ msg: 'ID inválido' });
+      }
+
       // Validar propiedad
       const actual = await Alumno.findById(req.params.id);
       if (!actual) return res.status(404).json({ msg: 'Alumno no encontrado' });
@@ -191,6 +195,9 @@ router.put(
 */
 router.delete('/:id', verificarToken, puede('alumnos:eliminar'), async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ msg: 'ID inválido' });
+    }
     const actual = await Alumno.findById(req.params.id);
     if (!actual) return res.status(404).json({ msg: 'Alumno no encontrado' });
 

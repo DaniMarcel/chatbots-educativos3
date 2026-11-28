@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const { verificarToken, autorizarRoles } = require("../middlewares/auth");
 const Curso = require("../models/Curso");
 const Admin = require("../models/Admin");
+const Alumno = require("../models/Alumno");
 const Chatbot = require("../models/Chatbot");
 const AlumnoChatbot = require("../models/AlumnoChatbot"); // 👈 nuevo
 
@@ -109,6 +110,9 @@ router.get(
       const { id } = req.params;
       const meRol = String(req.usuario?.rol || "").toLowerCase();
 
+      if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({ msg: "ID de curso inválido" });
+      }
       let q = Curso.findById(id);
       if (String(req.query.populate || "").toLowerCase() === "1") {
         q = populateAlumnos(q);
@@ -163,6 +167,9 @@ router.delete(
   autorizarRoles("profesor", "admin", "superadmin"),
   async (req, res) => {
     try {
+      if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(400).json({ msg: "ID de curso inválido" });
+      }
       const curso = await Curso.findById(req.params.id);
       if (!curso) return res.status(404).json({ msg: "Curso no encontrado" });
       if (String(req.usuario.rol).toLowerCase() === "profesor" &&
@@ -195,6 +202,9 @@ router.post(
   async (req, res) => {
     try {
       const { id } = req.params;
+      if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({ msg: "ID de curso inválido" });
+      }
       const { chatbotId = null } = req.body || {};
 
       const curso = await Curso.findById(id);
@@ -265,20 +275,37 @@ router.post(
         return res.status(400).json({ msg: "No se recibieron alumnos validos" });
       }
 
+      if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(400).json({ msg: "ID de curso inválido" });
+      }
+
       let curso = await Curso.findById(req.params.id);
       if (!curso) return res.status(404).json({ msg: "Curso no encontrado" });
+      const meRol = String(req.usuario.rol).toLowerCase();
       if (
-        String(req.usuario.rol).toLowerCase() === "profesor" &&
+        meRol === "profesor" &&
         String(curso.profesorId) !== String(req.usuario.id)
       ) {
         return res.status(403).json({ msg: "No autorizado" });
+      }
+
+      let idsPermitidos = ids;
+      if (habilitar && meRol === "profesor") {
+        const propios = await Alumno.find({
+          _id: { $in: ids },
+          createdBy: req.usuario.id,
+        }).select("_id").lean();
+        idsPermitidos = propios.map((a) => String(a._id));
+        if (!idsPermitidos.length) {
+          return res.status(403).json({ msg: "No autorizado para inscribir estos alumnos" });
+        }
       }
 
       const actuales = new Set((curso.alumnos || []).map(String));
       const afectados = [];
 
       if (habilitar) {
-        ids.forEach((id) => {
+        idsPermitidos.forEach((id) => {
           if (!actuales.has(id)) afectados.push(id);
           actuales.add(id);
         });
@@ -327,6 +354,9 @@ router.post(
   autorizarRoles("profesor", "admin", "superadmin"),
   async (req, res) => {
     try {
+      if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(400).json({ msg: "ID de curso inválido" });
+      }
       const { alumnoIds = [] } = req.body;
       let curso = await Curso.findById(req.params.id);
       if (!curso) return res.status(404).json({ msg: "Curso no encontrado" });
@@ -337,7 +367,21 @@ router.post(
 
       // Detectar cuáles son NUEVOS
       const before = new Set((curso.alumnos || []).map(x => String(x)));
-      const incoming = (alumnoIds || []).filter(Boolean).map(String);
+      let incoming = Array.from(new Set((alumnoIds || []).filter(Boolean).map(String)))
+        .filter((aid) => mongoose.isValidObjectId(aid));
+      if (!incoming.length) {
+        return res.status(400).json({ msg: "No se recibieron IDs de alumnos válidos" });
+      }
+      if (String(req.usuario.rol).toLowerCase() === "profesor") {
+        const propios = await Alumno.find({
+          _id: { $in: incoming },
+          createdBy: req.usuario.id,
+        }).select("_id").lean();
+        incoming = propios.map((a) => String(a._id));
+        if (!incoming.length) {
+          return res.status(403).json({ msg: "No autorizado para inscribir estos alumnos" });
+        }
+      }
       const added = [];
       incoming.forEach(aid => { if (!before.has(aid)) added.push(aid); before.add(aid); });
 
@@ -366,6 +410,9 @@ router.delete(
   async (req, res) => {
     try {
       const { id, alumnoId } = req.params;
+      if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(alumnoId)) {
+        return res.status(400).json({ msg: "Parámetros inválidos" });
+      }
       let curso = await Curso.findById(id);
       if (!curso) return res.status(404).json({ msg: "Curso no encontrado" });
       if (String(req.usuario.rol).toLowerCase() === "profesor" &&

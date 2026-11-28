@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 
 // 🧩 Páginas
 import Login from './pages/Login';
@@ -19,6 +19,19 @@ import RutaProtegida from './components/RutaProtegida';
 
 // 💅 Estilos
 import './App.css';
+
+function NoAutorizado() {
+  return (
+    <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, textAlign: 'center' }}>
+      <h2>Acceso no autorizado</h2>
+      <p>No tienes permisos para ver esta sección.</p>
+      <div style={{ display: 'flex', gap: 12 }}>
+        <Link to="/login">Iniciar sesión</Link>
+        <Link to="/">Volver al inicio</Link>
+      </div>
+    </div>
+  );
+}
 
 function App() {
   return (
@@ -46,10 +59,13 @@ function App() {
             }
           />
 
-          {/* 🔓 Ruta temporalmente pública */}
           <Route
             path="/panel-alumno"
-            element={<PanelAlumno />}
+            element={
+              <RutaProtegida rolesPermitidos={['alumno']}>
+                <PanelAlumno />
+              </RutaProtegida>
+            }
           />
 
           <Route
@@ -63,7 +79,7 @@ function App() {
           <Route
             path="/panel-profesor"
             element={
-              <RutaProtegida rolesPermitidos={['profesor']}>
+              <RutaProtegida rolesPermitidos={['profesor', 'admin']}>
                 <PanelProfesor />
               </RutaProtegida>
             }
@@ -76,6 +92,9 @@ function App() {
               </RutaProtegida>
             }
           />
+
+          <Route path="/no-autorizado" element={<NoAutorizado />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
  
         </Routes>
       </div>

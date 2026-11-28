@@ -8,53 +8,47 @@ const ExcelJS = require('exceljs');
 
 /* ========= Registrar visita (Público) ========= */
 router.post('/registro', async (req, res) => {
-  console.log('👉 Datos recibidos en visita:', req.body);
-
-  const { nombre, correo, whatsapp } = req.body;
+  const { nombre, correo, whatsapp } = req.body || {};
 
   if (!nombre || !correo || !whatsapp) {
-    console.log('❌ Faltan campos obligatorios');
     return res.status(400).json({ msg: 'Todos los campos son obligatorios' });
   }
 
+  const correoStr = String(correo).trim().toLowerCase();
+
   // Verificar si hay un token de autenticación y si el usuario es un alumno
-  const token = req.headers.authorization?.split(' ')[1]; // Extraer token del header
+  const token = req.headers.authorization?.split(' ')[1];
   if (token) {
     try {
-      const decoded = require('jsonwebtoken').verify(token, process.env.JWT_SECRET); // Decodificar token
-      console.log('🔍 Token decodificado, rol:', decoded.rol);
+      const decoded = require('jsonwebtoken').verify(token, process.env.JWT_SECRET);
       if (decoded.rol === 'alumno') {
-        console.log('✅ Usuario alumno autenticado, no se registra visita externa');
         return res.json({ msg: 'Visita no registrada para usuarios internos' });
       }
-    } catch (err) {
-      console.log('❌ Token inválido, tratando como visita externa XD');
+    } catch {
+      // Token inválido: continuar como visita externa
     }
-  } else {
-    console.log('ℹ️ No hay token en la solicitud');
   }
 
   // Verificar si el correo pertenece a un alumno registrado
-  console.log('🔍 Verificando si correo pertenece a alumno:', correo);
   try {
-    const alumnoExistente = await Alumno.findOne({ correo });
-    console.log('🔍 Resultado de findOne para alumno:', alumnoExistente ? 'Encontrado' : 'No encontrado');
+    const alumnoExistente = await Alumno.findOne({ correo: correoStr }).select('_id').lean();
     if (alumnoExistente) {
-      console.log('✅ Correo pertenece a un alumno registrado, no se registra visita externa');
       return res.status(409).json({ msg: 'El correo ya está registrado como alumno.' });
     }
   } catch (err) {
-    console.error('❌ Error al verificar alumno:', err);
-    // Continuar si hay error, para no bloquear
+    console.error('Error al verificar alumno en registro de visita:', err?.message || err);
   }
 
   try {
-    const nuevaVisita = new Visita({ nombre, correo, whatsapp });
+    const nuevaVisita = new Visita({
+      nombre: String(nombre).trim(),
+      correo: correoStr,
+      whatsapp: String(whatsapp).trim(),
+    });
     await nuevaVisita.save();
-    console.log('✅ Visita registrada correctamente');
     res.json({ msg: 'Visita registrada correctamente' });
   } catch (err) {
-    console.error('❌ Error completo al registrar visita:', err);
+    console.error('Error al registrar visita:', err?.message || err);
     res.status(500).json({ msg: 'Error al registrar visita' });
   }
 });
