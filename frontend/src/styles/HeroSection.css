@@ -1,77 +1,109 @@
+/* =========================================================
+   HeroSection.css — Guest Panel Resource Download Cards
+   ========================================================= */
+
 .hero-section {
-    display: flex;
-    justify-content: center;
-    align-items: stretch;
-    gap: 2rem;
-    padding: 3rem 1rem;
-    width: 100%;
-    box-sizing: border-box;
-    flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .hero-block {
-    flex: 1;
-    min-width: 280px;
-    max-width: 350px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    text-align: center;
-    padding: 2rem;
-    border-radius: 12px;
-    background-color: #ffffff;
-    color: #1f2937; /* Dark gray for text */
-    border: 1px solid #e5e7eb; /* Subtle border */
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-color: #FFFFFF;
+  color: #1C1917;
+  border: 1px solid #E7E5E0;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+  transition: border-color 0.15s ease;
 }
 
 .hero-block:hover {
-    transform: translateY(-10px);
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  border-color: #D6D3CD;
 }
 
-/* Color-specific styles can be added here if needed, e.g., for a top border */
-.block-1:hover { border-top: 5px solid #f59e0b; }
-.block-2:hover { border-top: 5px solid #10b981; }
-.block-3:hover { border-top: 5px solid #374151; }
-
+.hero-block-header {
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #ECEAE4;
+}
 
 .hero-block h2 {
-    font-size: 1.75rem;
-    font-weight: bold;
-    margin-bottom: 1.5rem;
-    min-height: 50px;
-    color: #111827; /* Even darker for titles */
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1C1917;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  text-align: left;
 }
 
 .hero-image-link {
-    display: block;
-    margin: 1rem 0;
-    cursor: pointer;
-    border-radius: 8px;
-    overflow: hidden;
-    transition: opacity 0.3s ease;
-}
-
-.hero-image-link:hover {
-    opacity: 0.9;
+  display: block;
+  margin: 0 0 16px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #ECEAE4;
+  background-color: #FAF9F6;
+  cursor: pointer;
 }
 
 .hero-image-link img {
-    width: 100%;
-    height: auto;
-    display: block;
+  width: 100%;
+  height: auto;
+  display: block;
 }
 
 .hero-block-footer {
-    font-size: 0.9rem;
-    margin-top: 1.5rem;
-    color: #6b7280; /* Lighter gray for footer text */
+  margin-top: auto;
+  display: flex;
 }
 
-.hero-block-footer::before {
-    content: '📄';
-    margin-right: 8px;
-    font-size: 1.1rem;
+.hero-download-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 14px;
+  border-radius: 6px;
+  background-color: #1B5E5A;
+  border: 1px solid #1B5E5A;
+  color: #FFFFFF;
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hero-download-btn:hover {
+  background-color: #144B47;
+  border-color: #144B47;
+  color: #FFFFFF;
+}
+
+.hero-download-icon {
+  flex-shrink: 0;
+}
+
+@media (max-width: 1024px) {
+  .hero-section {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-section {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .hero-block {
+    padding: 18px;
+  }
 }

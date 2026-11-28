@@ -6,6 +6,12 @@ import AlumnoProfile from '../components/alumno/AlumnoProfile';
 import AlumnoChatbots from '../components/alumno/AlumnoChatbots';
 import AlumnoVideos from '../components/alumno/AlumnoVideos';
 
+const SECTION_LABELS = {
+  perfil: 'Perfil',
+  chatbots: 'Chatbots',
+  otros: 'Videos'
+};
+
 export default function PanelAlumno() {
   const [seccion, setSeccion] = useState('perfil');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -41,19 +47,32 @@ export default function PanelAlumno() {
 
         <div className="al-main-container">
           <header className="al-header">
-            <button
-              className="al-menu-toggle"
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              aria-label="Abrir menu"
-            >
-              <span></span>
-              <span></span>
-              <span></span>
-            </button>
+            <div className="al-header-left">
+              <button
+                type="button"
+                className="al-menu-toggle"
+                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                aria-label="Abrir menu"
+                aria-expanded={isSidebarOpen}
+              >
+                <span></span>
+                <span></span>
+                <span></span>
+              </button>
 
-            <div className="titles">
-              <h1>Panel del Alumno</h1>
-              <p className="subtitle">Tu información personal, académica y accesos.</p>
+              <div className="titles">
+                <h1>Panel del Alumno</h1>
+                <p className="subtitle">Tu información personal, académica y accesos.</p>
+              </div>
+            </div>
+
+            <div className="al-header-meta">
+              <span className="al-section-label">{SECTION_LABELS[seccion] || 'Perfil'}</span>
+              {usuario && estadoCuentaTexto && (
+                <span className={`account-pill ${estadoCuentaTexto === 'Suspendido' ? 'is-bad' : 'is-ok'}`}>
+                  {estadoCuentaTexto}
+                </span>
+              )}
             </div>
           </header>
 

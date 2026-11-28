@@ -8,14 +8,14 @@ import CursosProfesor from "./CursosProfesor";
 import AccesoChatbots from "./AccesoChatbots";
 import VisitasAlumnos from "./VisitasAlumnos";
 
-const Icon = ({ children, size = 19 }) => (
+const Icon = ({ children, size = 18 }) => (
   <svg
     width={size}
     height={size}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
+    strokeWidth="1.75"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -36,6 +36,7 @@ const Icons = {
   menu: () => <Icon size={21}><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></Icon>,
   close: () => <Icon size={20}><path d="m6 6 12 12" /><path d="m18 6-12 12" /></Icon>,
   logout: () => <Icon><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /><path d="M21 19V5a2 2 0 0 0-2-2h-6" /></Icon>,
+  shield: () => <Icon size={20}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></Icon>,
   eye: () => <Icon><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></Icon>,
   eyeOff: () => <Icon><path d="m3 3 18 18" /><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.9 4.2A10.7 10.7 0 0 1 12 4c6.5 0 10 8 10 8a17.7 17.7 0 0 1-2.1 3.2" /><path d="M6.6 6.6C3.5 8.5 2 12 2 12s3.5 8 10 8a9.8 9.8 0 0 0 4.1-.9" /></Icon>,
 };
@@ -175,7 +176,7 @@ export default function PanelProfesor() {
 
   return (
     <div className={`prof-shell ${isSidebarVisible ? "sidebar-open" : ""}`}>
-      <div className="prof-sidebar-overlay" onClick={() => setSidebarVisible(false)} />
+      <div className="prof-sidebar-overlay" aria-hidden="true" onClick={() => setSidebarVisible(false)} />
 
       <aside className="prof-sidebar" aria-label="Navegación del profesor">
         <div className="prof-brand">
@@ -280,7 +281,6 @@ export default function PanelProfesor() {
               <div className="prof-account-summary">
                 <span className="prof-account-avatar">{initials}</span>
                 <div>
-                  <span className="prof-eyebrow">Perfil docente</span>
                   <h2>{displayName}</h2>
                   <p>{me?.correo || me?.email || "Sin correo registrado"}</p>
                 </div>
@@ -307,6 +307,9 @@ export default function PanelProfesor() {
               </div>
 
               <div className="prof-account-access">
+                <span className="prof-access-icon" aria-hidden="true">
+                  <Icons.shield />
+                </span>
                 <div>
                   <h3>Acceso</h3>
                   <p>

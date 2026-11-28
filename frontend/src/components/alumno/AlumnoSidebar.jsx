@@ -8,7 +8,7 @@ const Icon = ({ children }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
+    strokeWidth="1.75"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -49,6 +49,21 @@ const BotIcon = () => (
   </Icon>
 );
 
+const LogoutIcon = () => (
+  <Icon>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" y1="12" x2="9" y2="12" />
+  </Icon>
+);
+
+const CloseIcon = () => (
+  <Icon>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </Icon>
+);
+
 export default function AlumnoSidebar({
   usuario,
   seccion,
@@ -69,19 +84,23 @@ export default function AlumnoSidebar({
       <div
         className={`al-overlay ${isSidebarOpen ? 'active' : ''}`}
         onClick={() => setIsSidebarOpen(false)}
+        aria-hidden="true"
       />
 
       <aside className={`al-sidebar ${isSidebarOpen ? 'open' : ''}`}>
         <button
+          type="button"
           className="al-sidebar-close"
           onClick={() => setIsSidebarOpen(false)}
           aria-label="Cerrar menu"
         >
-          x
+          <CloseIcon />
         </button>
 
         <div className="brand">
-          <div className="logo"><BotIcon /></div>
+          <div className="logo">
+            <BotIcon />
+          </div>
           <div className="brand-text">
             <span className="brand-top">Campus</span>
             <span className="brand-bottom">Chatbots</span>
@@ -91,40 +110,55 @@ export default function AlumnoSidebar({
         <div className="user-card">
           <span className="avatar-initials">{initials}</span>
           <div className="user-info">
-            <div className="user-name">{usuario?.nombre} {usuario?.apellido}</div>
-            <div className="user-doc">{usuario?.tipo_documento} {usuario?.numero_documento}</div>
+            <div className="user-name">
+              {usuario ? `${usuario.nombre || ''} ${usuario.apellido || ''}`.trim() : 'Estudiante'}
+            </div>
+            <div className="user-doc">
+              {usuario?.tipo_documento || usuario?.numero_documento
+                ? `${usuario?.tipo_documento || ''} ${usuario?.numero_documento || ''}`.trim()
+                : 'Alumno'}
+            </div>
           </div>
         </div>
 
-        <nav className="al-nav">
-          <button
-            className={`nav-item ${seccion === 'perfil' ? 'active' : ''}`}
-            onClick={() => selectSection('perfil')}
-          >
-            <span className="nav-ico"><UserIcon /></span>
-            <span>Perfil</span>
-          </button>
+        <div className="al-nav-group">
+          <span className="al-nav-label">Navegación</span>
+          <nav className="al-nav" aria-label="Navegación del alumno">
+            <button
+              type="button"
+              className={`nav-item ${seccion === 'perfil' ? 'active' : ''}`}
+              onClick={() => selectSection('perfil')}
+            >
+              <span className="nav-ico"><UserIcon /></span>
+              <span className="nav-text">Perfil</span>
+            </button>
 
-          <button
-            className={`nav-item ${seccion === 'chatbots' ? 'active' : ''}`}
-            onClick={() => selectSection('chatbots')}
-          >
-            <span className="nav-ico"><ChatIcon /></span>
-            <span>Chatbots</span>
-          </button>
+            <button
+              type="button"
+              className={`nav-item ${seccion === 'chatbots' ? 'active' : ''}`}
+              onClick={() => selectSection('chatbots')}
+            >
+              <span className="nav-ico"><ChatIcon /></span>
+              <span className="nav-text">Chatbots</span>
+            </button>
 
-          <button
-            className={`nav-item ${seccion === 'otros' ? 'active' : ''}`}
-            onClick={() => selectSection('otros')}
-          >
-            <span className="nav-ico"><VideoIcon /></span>
-            <span>Videos</span>
-          </button>
-        </nav>
+            <button
+              type="button"
+              className={`nav-item ${seccion === 'otros' ? 'active' : ''}`}
+              onClick={() => selectSection('otros')}
+            >
+              <span className="nav-ico"><VideoIcon /></span>
+              <span className="nav-text">Videos</span>
+            </button>
+          </nav>
+        </div>
 
-        <button className="btn btn-logout" onClick={cerrarSesion}>
-          Cerrar sesión
-        </button>
+        <div className="al-sidebar-footer">
+          <button type="button" className="btn btn-logout" onClick={cerrarSesion}>
+            <LogoutIcon />
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
       </aside>
     </>
   );

@@ -1,87 +1,284 @@
-/* ====== Card principal ====== */
+/* ==========================================================================
+   RegistroAdmin — Editorial Form Styles
+   Overrides RegistroProfesor.css cleanly inside .rp-page & .registro-admin-container
+   ========================================================================== */
+
+/* ===== Shell & Header inside RegistroAdmin (.rp-page) ===== */
+.rp-page {
+  width: 100%;
+  color: #1C1917;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.rp-page .rp-shell {
+  width: min(1040px, 100%);
+  margin: 0 auto 24px;
+  padding: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+.rp-page .rp-header {
+  text-align: left;
+  margin: 0 0 16px;
+}
+
+.rp-page .rp-header h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1C1917;
+  letter-spacing: -0.015em;
+}
+
+.rp-page .rp-header p {
+  margin: 0;
+  color: #78716C;
+  font-size: 13.5px;
+}
+
+/* ===== Cards ===== */
+.rp-page .card {
+  background: #FFFFFF;
+  border: 1px solid #E7E5E0;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+  padding: 20px 22px;
+  margin-bottom: 16px;
+}
+
+.rp-page .card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 11px;
+  margin-bottom: 15px;
+  border-bottom: 1px solid #E7E5E0;
+}
+
+.rp-page .card__head h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #1C1917;
+}
+
+/* ===== Fields ===== */
+.rp-page .field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #57534E;
+}
+
+.rp-page .field input,
+.rp-page .field select {
+  padding: 10px 13px;
+  border-radius: 7px;
+  border: 1px solid #D6D3CD;
+  background: #FFFFFF;
+  color: #1C1917;
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.rp-page .field input::placeholder {
+  color: #78716C;
+}
+
+.rp-page .field input:hover,
+.rp-page .field select:hover {
+  border-color: #B8B3AA;
+}
+
+.rp-page .field input:focus,
+.rp-page .field select:focus {
+  border-color: #1B5E5A;
+  box-shadow: 0 0 0 3px rgba(27, 94, 90, 0.14);
+}
+
+.rp-page .hint {
+  color: #78716C;
+  font-size: 12px;
+}
+
+/* ===== Permisos inside .rp-page ===== */
+.rp-page .perm-group {
+  border: 1px solid #E7E5E0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  background: #FAF9F6;
+}
+
+.rp-page .perm-group legend {
+  padding: 0 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #57534E;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rp-page .perm-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #FFFFFF;
+  border: 1px solid #E7E5E0;
+  border-radius: 7px;
+  padding: 9px 11px;
+  color: #1C1917;
+  font-size: 13px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.rp-page .perm-item:hover {
+  border-color: #CBE0DD;
+  background: #EBF3F2;
+}
+
+.rp-page .perm-item input[type="checkbox"] {
+  accent-color: #1B5E5A;
+  transform: none;
+}
+
+/* ===== Chips & Primary Submit Button ===== */
+.rp-page .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 13px;
+  border-radius: 7px;
+  border: 1px solid #D6D3CD;
+  background: #FFFFFF;
+  color: #1C1917;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.rp-page .chip:hover {
+  background: #F6F5F2;
+  border-color: #B8B3AA;
+}
+
+.rp-page .btn {
+  background: #1B5E5A;
+  color: #FFFFFF;
+  border: 1px solid transparent;
+  padding: 11px 22px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+  transform: none;
+  transition: background 0.14s ease, opacity 0.14s ease;
+}
+
+.rp-page .btn:hover:not(:disabled) {
+  background: #144B47;
+  transform: none;
+  box-shadow: none;
+}
+
+.rp-page .btn:active {
+  transform: none;
+  box-shadow: none;
+}
+
+.rp-page .btn:focus-visible,
+.rp-page .chip:focus-visible {
+  outline: 2px solid #1B5E5A;
+  outline-offset: 2px;
+}
+
+.rp-page .ua-filters {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* ====== Legacy compact card (.registro-admin-container) ====== */
 .registro-admin-container {
-  background: #fff;
-  padding: 32px;
-  border-radius: 14px;
-  max-width: 640px;            /* más compacto: ya no hay permisos */
-  margin: 32px auto;
-  box-shadow: 0 10px 30px rgba(0,0,0,.06);
-  font-family: 'Segoe UI', sans-serif;
+  background: #FFFFFF;
+  padding: 24px 26px;
+  border-radius: 10px;
+  border: 1px solid #E7E5E0;
+  max-width: 660px;
+  margin: 12px auto;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .registro-admin-container h2 {
-  text-align: center;
-  color: #005D8C;
-  margin-bottom: 22px;
+  text-align: left;
+  color: #1C1917;
+  margin: 0 0 18px;
+  font-size: 20px;
   font-weight: 700;
 }
 
-/* ====== Form en grid limpio ====== */
 .registro-admin-container form {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  gap: 16px 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
 }
 
-/* inputs/selects */
 .registro-admin-container input,
 .registro-admin-container select {
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid #dcdcdc;
-  border-radius: 8px;
-  font-size: 15px;
-  background-color: #fff;
-  transition: border-color .2s, box-shadow .2s, transform .06s;
+  height: 42px;
+  padding: 0 13px;
+  border: 1px solid #D6D3CD;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 14px;
+  color: #1C1917;
+  background-color: #FFFFFF;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
   width: 100%;
   box-sizing: border-box;
+}
+
+.registro-admin-container input:hover,
+.registro-admin-container select:hover {
+  border-color: #B8B3AA;
 }
 
 .registro-admin-container input:focus,
 .registro-admin-container select:focus {
   outline: none;
-  border-color: #00AEEF;
-  box-shadow: 0 0 0 3px rgba(0,174,239,.15);
-  transform: translateY(-1px);
+  border-color: #1B5E5A;
+  box-shadow: 0 0 0 3px rgba(27, 94, 90, 0.14);
 }
 
-/* Select y botón ocupan toda la fila en el final */
 .registro-admin-container select,
 .registro-admin-container button[type="submit"] {
   grid-column: 1 / -1;
 }
 
-/* ====== Botón principal ====== */
 .registro-admin-container button {
-  height: 44px;
-  background-color: #00AEEF;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-weight: 700;
+  height: 42px;
+  background: #1B5E5A;
+  color: #FFFFFF;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color .2s, transform .06s, box-shadow .2s;
+  transition: background 0.14s ease;
 }
 
 .registro-admin-container button:hover {
-  background-color: #008ec9;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 14px rgba(0,0,0,.08);
+  background: #144B47;
 }
 
-/* ====== Responsive ====== */
-@media (max-width: 760px) {
-  .registro-admin-container {
-    margin: 20px 14px;
-    padding: 22px;
-  }
-  .registro-admin-container form {
-    grid-template-columns: 1fr; /* todo en una columna */
-  }
-}
-
-/* ===== OJO contraseña — reutilizable ===== */
-/* Para formularios con clases "rp-form" (tus cards) y también para .registro-admin-container */
+/* ===== Ojo contraseña — reutilizable ===== */
 .rp-form .pwd-field,
 .registro-admin-container .pwd-field {
   position: relative;
@@ -90,11 +287,10 @@
 
 .rp-form .pwd-field input,
 .registro-admin-container .pwd-field input {
-  padding-right: 44px;           /* espacio para el botón del ojo */
+  padding-right: 44px;
   box-sizing: border-box;
 }
 
-/* Botón del ojo: NO hereda estilos de los botones primarios */
 .rp-form .toggle-pwd,
 .registro-admin-container .toggle-pwd {
   position: absolute;
@@ -103,30 +299,58 @@
   transform: translateY(-50%);
   border: none !important;
   background: transparent !important;
-  color: #7F8C8D;
+  color: #78716C;
   cursor: pointer;
   padding: 4px;
   line-height: 0;
   box-shadow: none !important;
   margin: 0 !important;
   z-index: 3;
+  height: auto;
+  border-radius: 6px;
 }
 
 .rp-form .toggle-pwd:hover,
 .registro-admin-container .toggle-pwd:hover {
-  color: #005D8C;
-  transform: translateY(-50%);   /* evita escalar/mover */
+  color: #1B5E5A;
+  transform: translateY(-50%);
 }
 
-.rp-form .toggle-pwd:focus,
-.registro-admin-container .toggle-pwd:focus {
-  outline: 2px solid #7aa7ff;
+.rp-form .toggle-pwd:focus-visible,
+.registro-admin-container .toggle-pwd:focus-visible {
+  outline: 2px solid #1B5E5A;
   outline-offset: 2px;
 }
 
 .rp-form .toggle-pwd svg,
 .registro-admin-container .toggle-pwd svg {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
+}
+
+/* ====== Responsive ====== */
+@media (max-width: 760px) {
+  .rp-page .card {
+    padding: 18px 16px;
+  }
+
+  .rp-page .ua-filters {
+    width: 100%;
+  }
+
+  .rp-page .ua-filters .filtro-input,
+  .rp-page .ua-filters .filtro-select {
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  .registro-admin-container {
+    margin: 12px 0;
+    padding: 20px 16px;
+  }
+
+  .registro-admin-container form {
+    grid-template-columns: 1fr;
+  }
 }

@@ -2,9 +2,9 @@ import React from 'react';
 
 const Icon = ({ children, className = '' }) => (
   <svg
-    className={`sidebar-svg ${className}`}
-    width="17"
-    height="17"
+    className={`vs-sidebar-svg ${className}`}
+    width="18"
+    height="18"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -50,11 +50,19 @@ const BotIcon = () => (
   </Icon>
 );
 
+const LogoutIcon = () => (
+  <Icon>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" y1="12" x2="9" y2="12" />
+  </Icon>
+);
+
 const WhatsAppIcon = () => (
   <svg
-    className="sidebar-svg whatsapp-svg"
-    width="17"
-    height="17"
+    className="vs-sidebar-svg vs-whatsapp-svg"
+    width="18"
+    height="18"
     viewBox="0 0 24 24"
     fill="currentColor"
     aria-hidden="true"
@@ -73,45 +81,88 @@ export default function VisitaSidebar({
 }) {
   return (
     <>
-      <div className={`al-overlay ${isSidebarOpen ? 'active' : ''}`} onClick={toggleSidebar}></div>
-      <aside className={`al-sidebar ${isSidebarOpen ? 'open' : ''}`}>
-        <button className="al-sidebar-close" onClick={toggleSidebar} aria-label="Cerrar menu">x</button>
+      <div
+        className={`vs-overlay ${isSidebarOpen ? 'active' : ''}`}
+        onClick={toggleSidebar}
+        aria-hidden="true"
+      />
+      <aside className={`vs-sidebar ${isSidebarOpen ? 'open' : ''}`}>
+        <button
+          type="button"
+          className="vs-sidebar-close"
+          onClick={toggleSidebar}
+          aria-label="Cerrar menu"
+        >
+          ×
+        </button>
 
-        <div className="brand">
-          <div className="logo"><BotIcon /></div>
-          <div className="brand-text">
-            <span className="brand-top">Masoterapia</span>
-            <span className="brand-bottom">Chatbots</span>
+        <div className="vs-brand">
+          <div className="vs-logo">
+            <BotIcon />
+          </div>
+          <div className="vs-brand-text">
+            <span className="vs-brand-top">Masoterapia</span>
+            <span className="vs-brand-bottom">Chatbots</span>
           </div>
         </div>
 
-        <nav className="al-nav">
-          <button className={`nav-item ${seccion === 'inicio' ? 'active' : ''}`} onClick={() => handleNavClick('inicio')}>
-            <span className="nav-ico"><HomeIcon /></span>
-            <span>Inicio</span>
+        <nav className="vs-nav" aria-label="Navegación del panel de visita">
+          <button
+            type="button"
+            className={`vs-nav-item ${seccion === 'inicio' ? 'active' : ''}`}
+            onClick={() => handleNavClick('inicio')}
+          >
+            <span className="vs-nav-ico"><HomeIcon /></span>
+            <span className="vs-nav-label">Inicio</span>
           </button>
 
-          <a href="https://wa.me/56226970116" target="_blank" rel="noopener noreferrer" className="nav-item">
-            <span className="nav-ico"><WhatsAppIcon /></span>
-            <span>WhatsApp</span>
+          <a
+            href="https://wa.me/56226970116"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="vs-nav-item vs-nav-whatsapp"
+          >
+            <span className="vs-nav-ico"><WhatsAppIcon /></span>
+            <span className="vs-nav-label">WhatsApp</span>
           </a>
 
+          {config?.chatbots?.length > 0 && (
+            <div className="vs-nav-section-label">Asistentes</div>
+          )}
+
           {config?.chatbots?.map(chatbot => (
-            <button key={chatbot._id} className={`nav-item ${seccion === chatbot._id ? 'active' : ''}`} onClick={() => handleNavClick(chatbot._id)}>
-              <span className="nav-ico"><ChatIcon /></span>
-              <span>{chatbot.title}</span>
+            <button
+              type="button"
+              key={chatbot._id}
+              className={`vs-nav-item ${seccion === chatbot._id ? 'active' : ''}`}
+              onClick={() => handleNavClick(chatbot._id)}
+            >
+              <span className="vs-nav-ico"><ChatIcon /></span>
+              <span className="vs-nav-label">{chatbot.title}</span>
             </button>
           ))}
 
           {config?.videos?.length > 0 && (
-            <button className={`nav-item ${seccion === 'videos' ? 'active' : ''}`} onClick={() => handleNavClick('videos')}>
-              <span className="nav-ico"><VideoIcon /></span>
-              <span>Videos</span>
-            </button>
+            <>
+              <div className="vs-nav-section-label">Recursos</div>
+              <button
+                type="button"
+                className={`vs-nav-item ${seccion === 'videos' ? 'active' : ''}`}
+                onClick={() => handleNavClick('videos')}
+              >
+                <span className="vs-nav-ico"><VideoIcon /></span>
+                <span className="vs-nav-label">Videos</span>
+              </button>
+            </>
           )}
         </nav>
 
-        <button className="btn btn-logout" onClick={cerrarSesion}>Cerrar sesión</button>
+        <div className="vs-sidebar-footer">
+          <button type="button" className="vs-btn-logout" onClick={cerrarSesion}>
+            <LogoutIcon />
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
       </aside>
     </>
   );

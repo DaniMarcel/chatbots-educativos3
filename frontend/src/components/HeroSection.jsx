@@ -20,21 +20,56 @@ const heroBlocksData = [
   },
 ];
 
+const DownloadIcon = () => (
+  <svg
+    className="hero-download-icon"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="7 10 12 15 17 10" />
+    <line x1="12" y1="15" x2="12" y2="3" />
+  </svg>
+);
+
 const HeroSection = () => {
   return (
-    <section className="hero-section">
+    <section className="hero-section" aria-label="Documentos descargables">
       {heroBlocksData.map((block, index) => (
-        <div key={index} className={`hero-block block-${index + 1}`}>
-          <div>
+        <article key={index} className={`hero-block block-${index + 1}`}>
+          <div className="hero-block-header">
             <h2>{block.title}</h2>
           </div>
-          <a href={block.pdf} target="_blank" rel="noopener noreferrer" className="hero-image-link" aria-label={`Descargar ${block.title}`}>
+
+          <a
+            href={block.pdf}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hero-image-link"
+            aria-label={`Descargar ${block.title}`}
+          >
             <img src={block.image} alt={block.title} />
           </a>
+
           <div className="hero-block-footer">
-            <p>Descargar</p>
+            <a
+              href={block.pdf}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hero-download-btn"
+            >
+              <DownloadIcon />
+              <span>Descargar</span>
+            </a>
           </div>
-        </div>
+        </article>
       ))}
     </section>
   );
